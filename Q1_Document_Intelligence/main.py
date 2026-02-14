@@ -1,78 +1,88 @@
+# ================= IMPORTS =================
 
-from pdf2image import convert_from_path
-import pytesseract
 import re
 from collections import Counter
+from datetime import datetime
+
 import pandas as pd
+import pytesseract
+from pdf2image import convert_from_path
+
+
+# ================= CONFIG =================
 
 POPPLER_PATH = r"C:\poppler\Library\bin"
 pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 
 
-# ---------- PDF → IMAGE ----------
+# ================= PDF → IMAGE =================
+
 def pdf_to_image(pdf_path):
+    """Convert first page of PDF to image"""
     pages = convert_from_path(pdf_path, dpi=300, poppler_path=POPPLER_PATH)
     return pages[0]
 
 
-# ---------- OCR ----------
+# ================= OCR =================
+
 def image_to_text(image):
+    """Extract text from image using Tesseract"""
     return pytesseract.image_to_string(image)
 
 
-# ---------- CLEANING ----------
+# ================= TEXT CLEANING =================
+
 def clean_document_text(text):
-    text = text.replace("2l", "21")
-    text = text.replace("2923", "2023")
-    text = text.replace(" -", "-").replace("- ", "-")
-    text = text.replace(".", "")
+    """Fix common OCR errors in entire document"""
+    text = text.replace("2l","21")
+    text = text.replace("2923","2023")
+    text = text.replace(" -","-").replace("- ","-")
+    text = text.replace(".","")
     return text
 
 
 def clean_field_text(text):
-    text = text.replace("Vianager", "Manager")
-    text = text.replace("Speciailsi", "Specialist")
-    text = text.replace("Quaiity", "Quality")
+    """Fix OCR errors in extracted fields"""
+    text = text.replace("Vianager","Manager")
+    text = text.replace("Speciailsi","Specialist")
+    text = text.replace("Quaiity","Quality")
     return text
 
 
-# ---------- EXTRACTION ----------
+# ================= EXTRACTION ENGINE =================
+
 def extract_approvers(text):
+    """Extract approver name, designation, company and date"""
 
     lines = [l.strip() for l in text.split("\n") if l.strip()]
     names = ["Tyrion Lannister","Sandor Clegane"]
     results = []
 
-    # --- find all dates in document ---
+    # ---------- DATE DETECTION ----------
     dates = []
     months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
 
     for line in lines:
         if any(m in line for m in months):
+
             cleaned = line
             cleaned = cleaned.replace("2l","21")
             cleaned = cleaned.replace("2923","2023")
             cleaned = cleaned.replace(".","")
             cleaned = cleaned.replace(" -","-").replace("- ","-")
+
             dates.append(cleaned)
 
-    # --- Sorting the dates correctly ---
-    from datetime import datetime
-
+    # ---------- DATE NORMALIZATION ----------
     def normalize_date(d):
-        d = d.replace(" ", "-")
-        d = d.replace("--","-")
-
+        d = d.replace(" ","-").replace("--","-")
         parts = d.split("-")
 
-        if len(parts) == 3:
-            day, month, year = parts
-
-            # fix OCR year mistakes
-            if not year.isdigit() or int(year) < 2000:
-                year = "2023"
-
-            d = f"{day}-{month}-{year}"
+        if len(parts)==3:
+            day,month,year = parts
+            if not year.isdigit() or int(year)<2000:
+                year="2023"
+            d=f"{day}-{month}-{year}"
 
         return d
 
@@ -80,16 +90,16 @@ def extract_approvers(text):
 
     dates = sorted(
         dates,
-        key=lambda d: datetime.strptime(d.strip(), "%d-%b-%Y")
+        key=lambda d: datetime.strptime(d,"%d-%b-%Y")
     )
 
-    # --- extract info for each name ---
+    # ---------- FIELD EXTRACTION ----------
     for i,line in enumerate(lines):
         for name in names:
             if name in line:
 
-                designation = lines[i+1] if i+1 < len(lines) else ""
-                company = lines[i+2] if i+2 < len(lines) else ""
+                designation = lines[i+1] if i+1<len(lines) else ""
+                company = lines[i+2] if i+2<len(lines) else ""
 
                 designation = clean_field_text(designation)
                 company = clean_field_text(company)
@@ -101,17 +111,16 @@ def extract_approvers(text):
                     "Date":None
                 })
 
-    # --- assign dates sequentially ---
-    for i in range(min(len(results), len(dates))):
-        results[i]["Date"] = dates[i]
+    # ---------- MAP DATES ----------
+    for i in range(min(len(results),len(dates))):
+        results[i]["Date"]=dates[i]
 
     return results
 
 
+# ================= MAIN PIPELINE =================
 
-# ---------------- TEST RUNNER ----------------
-
-if __name__ == "__main__":
+def main():
 
     pdfs = [
         "Q1_Document_Intelligence/sample_data/sample9690.pdf",
@@ -120,97 +129,57 @@ if __name__ == "__main__":
 
     all_results = {}
 
-    # -------- EXTRACT DATA FROM BOTH PDFS --------
+    # ---------- EXTRACT ----------
     for pdf in pdfs:
         img = pdf_to_image(pdf)
         raw = image_to_text(img)
         clean = clean_document_text(raw)
-        data = extract_approvers(clean)
+        all_results[pdf] = extract_approvers(clean)
 
-        all_results[pdf] = data
+    # ---------- TABLES ----------
+    table_9690 = pd.DataFrame(all_results[pdfs[0]])
+    table_9700 = pd.DataFrame(all_results[pdfs[1]])
 
-    # -------- GLOBAL YEAR NORMALIZATION --------
-    all_dates = []
-    for doc in all_results.values():
-        for row in doc:
-            all_dates.append(row["Date"])
-
-    # extract years
-    years = [d.split("-")[-1] for d in all_dates if d and "-" in d]
-
-    # find most common year
+    # ---------- YEAR NORMALIZATION ----------
+    all_dates = list(table_9690["Date"]) + list(table_9700["Date"])
+    years = [d.split("-")[-1] for d in all_dates if "-" in d]
     correct_year = Counter(years).most_common(1)[0][0]
 
-    # fix all dates
     def fix_year(date):
-        day, month, year = date.split("-")
+        day,month,year = date.split("-")
         return f"{day}-{month}-{correct_year}"
 
-    for doc in all_results.values():
-        for row in doc:
-            if row["Date"]:
-                row["Date"] = fix_year(row["Date"])
+    table_9690["Date"]=table_9690["Date"].apply(fix_year)
+    table_9700["Date"]=table_9700["Date"].apply(fix_year)
 
-    # ---------- CREATE TABLES ----------
-
-    table_9690 = pd.DataFrame(
-        all_results["Q1_Document_Intelligence/sample_data/sample9690.pdf"]
-    )
-
-    table_9700 = pd.DataFrame(
-        all_results["Q1_Document_Intelligence/sample_data/sample9700.pdf"]
-    )
-
-    # ---------- PRINT TABLES ----------
-    print("\nTables created successfully")
-    print(table_9690.head())
-    print(table_9700.head())
-
-    # ---------- CALCULATE DATE DIFFERENCE ----------
-
-    from datetime import datetime
-
-    diff_rows = []
+    # ---------- DIFFERENCE TABLE ----------
+    diff_rows=[]
 
     for i in range(len(table_9690)):
-
-        name = table_9690.loc[i,"Name"]
-        designation = table_9690.loc[i,"Designation"]
-        company = table_9690.loc[i,"Company"]
-
-        date_9690 = table_9690.loc[i,"Date"]
-        date_9700 = table_9700.loc[i,"Date"]
-
-        d1 = datetime.strptime(date_9690, "%d-%b-%Y")
-        d2 = datetime.strptime(date_9700, "%d-%b-%Y")
+        d1=datetime.strptime(table_9690.loc[i,"Date"],"%d-%b-%Y")
+        d2=datetime.strptime(table_9700.loc[i,"Date"],"%d-%b-%Y")
 
         diff_rows.append({
-            "Name": name,
-            "Designation": designation,
-            "Company": company,
-            "Approval Date 9690": date_9690,
-            "Approval Date 9700": date_9700,
-            "Days Difference": (d2 - d1).days
+            "Name":table_9690.loc[i,"Name"],
+            "Designation":table_9690.loc[i,"Designation"],
+            "Company":table_9690.loc[i,"Company"],
+            "Approval Date 9690":table_9690.loc[i,"Date"],
+            "Approval Date 9700":table_9700.loc[i,"Date"],
+            "Days Difference":(d2-d1).days
         })
 
-    diff_table = pd.DataFrame(diff_rows)
-    
+    diff_table=pd.DataFrame(diff_rows)
 
-    # ---------- PRINT DIFFERENCE TABLE ----------
-    print("\nDifference Table Preview\n", diff_table)
+    # ---------- SAVE FILES ----------
 
-    # ---------- SAVE OUTPUT FILES ----------
+    table_9690.to_csv("Q1_Document_Intelligence/outputs/sample9690.csv",index=False)
+    table_9700.to_csv("Q1_Document_Intelligence/outputs/sample9700.csv",index=False)
+    diff_table.to_csv("Q1_Document_Intelligence/outputs/difference.csv",index=False)
 
-    # import os
-    # os.makedirs("outputs", exist_ok=True)
-
-    table_9690.to_csv("Q1_Document_Intelligence/outputs/sample9690.csv", index=False)
-    table_9700.to_csv("Q1_Document_Intelligence/outputs/sample9700.csv", index=False)
-    diff_table.to_csv("Q1_Document_Intelligence/outputs/difference.csv", index=False)
+    print("Processing completed successfully.")
 
 
-    # -------- PRINT RESULT --------
-    print("\n--- FINAL NORMALIZED OUTPUT ---\n")
-    for k,v in all_results.items():
-        print(k)
-        print(v)
+# ================= ENTRY POINT =================
+
+if __name__=="__main__":
+    main()
