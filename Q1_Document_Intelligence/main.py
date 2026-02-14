@@ -175,21 +175,39 @@ if __name__ == "__main__":
     for i in range(len(table_9690)):
 
         name = table_9690.loc[i,"Name"]
+        designation = table_9690.loc[i,"Designation"]
+        company = table_9690.loc[i,"Company"]
 
-        d1 = datetime.strptime(table_9690.loc[i,"Date"], "%d-%b-%Y")
-        d2 = datetime.strptime(table_9700.loc[i,"Date"], "%d-%b-%Y")
+        date_9690 = table_9690.loc[i,"Date"]
+        date_9700 = table_9700.loc[i,"Date"]
+
+        d1 = datetime.strptime(date_9690, "%d-%b-%Y")
+        d2 = datetime.strptime(date_9700, "%d-%b-%Y")
 
         diff_rows.append({
             "Name": name,
+            "Designation": designation,
+            "Company": company,
+            "Approval Date 9690": date_9690,
+            "Approval Date 9700": date_9700,
             "Days Difference": (d2 - d1).days
         })
 
     diff_table = pd.DataFrame(diff_rows)
-
+    
 
     # ---------- PRINT DIFFERENCE TABLE ----------
     print("\nDifference Table Preview\n", diff_table)
-    
+
+    # ---------- SAVE OUTPUT FILES ----------
+
+    # import os
+    # os.makedirs("outputs", exist_ok=True)
+
+    table_9690.to_csv("Q1_Document_Intelligence/outputs/sample9690.csv", index=False)
+    table_9700.to_csv("Q1_Document_Intelligence/outputs/sample9700.csv", index=False)
+    diff_table.to_csv("Q1_Document_Intelligence/outputs/difference.csv", index=False)
+
 
     # -------- PRINT RESULT --------
     print("\n--- FINAL NORMALIZED OUTPUT ---\n")
