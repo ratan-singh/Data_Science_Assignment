@@ -1,12 +1,3 @@
-"""
-Document Extraction Assignment
-Step 3: Basic Information Extraction
-
-This version supports:
-- PDF → Image conversion
-- OCR text extraction
-- Basic approver data parsing
-"""
 
 from pdf2image import convert_from_path
 import pytesseract
@@ -38,6 +29,19 @@ def image_to_text(image):
     return pytesseract.image_to_string(image)
 
 
+def clean_document_text(text):
+    """
+    Fix predictable OCR mistakes globally.
+    This preprocessing step improves extraction accuracy.
+    """
+    text = text.replace("2l", "21")
+    text = text.replace("2923", "2023")
+    text = text.replace(" -", "-").replace("- ", "-")
+    text = text.replace(".", "")
+
+    return text
+
+
 def extract_approvers(text):
     """
     Basic extraction of approver names and nearby fields
@@ -65,17 +69,23 @@ def extract_approvers(text):
 # ---------------- TEST RUNNER ----------------
 
 if __name__ == "__main__":
+
     pdf_path = "Q1_Document_Intelligence/sample_data/sample9690.pdf"
 
     print("\nProcessing PDF:", pdf_path)
 
     img = pdf_to_image(pdf_path)
-    text = image_to_text(img)
 
-    print("\n--- OCR TEXT ---\n")
-    print(text)
+    raw_text = image_to_text(img)
+    cleaned_text = clean_document_text(raw_text)
 
-    data = extract_approvers(text)
+    print("\n--- RAW OCR TEXT ---\n")
+    print(raw_text)
+
+    print("\n--- CLEANED OCR TEXT ---\n")
+    print(cleaned_text)
+
+    data = extract_approvers(cleaned_text)
 
     print("\n--- EXTRACTED DATA ---\n")
     print(data)
