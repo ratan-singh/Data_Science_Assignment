@@ -1,0 +1,15 @@
+# generated outputs
+outputs/
+
+# images
+*.png
+
+# python cache
+__pycache__/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# virtual env
+venv/
