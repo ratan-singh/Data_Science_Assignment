@@ -166,7 +166,30 @@ if __name__ == "__main__":
     print(table_9690.head())
     print(table_9700.head())
 
+    # ---------- CALCULATE DATE DIFFERENCE ----------
 
+    from datetime import datetime
+
+    diff_rows = []
+
+    for i in range(len(table_9690)):
+
+        name = table_9690.loc[i,"Name"]
+
+        d1 = datetime.strptime(table_9690.loc[i,"Date"], "%d-%b-%Y")
+        d2 = datetime.strptime(table_9700.loc[i,"Date"], "%d-%b-%Y")
+
+        diff_rows.append({
+            "Name": name,
+            "Days Difference": (d2 - d1).days
+        })
+
+    diff_table = pd.DataFrame(diff_rows)
+
+
+    # ---------- PRINT DIFFERENCE TABLE ----------
+    print("\nDifference Table Preview\n", diff_table)
+    
 
     # -------- PRINT RESULT --------
     print("\n--- FINAL NORMALIZED OUTPUT ---\n")
