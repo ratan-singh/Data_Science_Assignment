@@ -3,28 +3,22 @@ from pdf2image import convert_from_path
 import pytesseract
 import re
 
-# Path to Poppler binaries
 POPPLER_PATH = r"C:\poppler\Library\bin"
-
-# Path to Tesseract executable
 pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 
 
 # ---------- PDF → IMAGE ----------
-
 def pdf_to_image(pdf_path):
     pages = convert_from_path(pdf_path, dpi=300, poppler_path=POPPLER_PATH)
     return pages[0]
 
 
 # ---------- OCR ----------
-
 def image_to_text(image):
     return pytesseract.image_to_string(image)
 
 
-# ---------- GLOBAL CLEANING ----------
-
+# ---------- CLEANING ----------
 def clean_document_text(text):
     text = text.replace("2l", "21")
     text = text.replace("2923", "2023")
@@ -32,8 +26,6 @@ def clean_document_text(text):
     text = text.replace(".", "")
     return text
 
-
-# ---------- FIELD CLEANING ----------
 
 def clean_field_text(text):
     text = text.replace("Vianager", "Manager")
@@ -43,7 +35,6 @@ def clean_field_text(text):
 
 
 # ---------- EXTRACTION ----------
-
 def extract_approvers(text):
 
     lines = [l.strip() for l in text.split("\n") if l.strip()]
@@ -60,10 +51,10 @@ def extract_approvers(text):
             dates.append(line)
 
     # -------- NAME + FIELD EXTRACTION --------
-
     for i, line in enumerate(lines):
         for name in names:
             if name in line:
+
                 designation = lines[i+1] if i+1 < len(lines) else ""
                 company = lines[i+2] if i+2 < len(lines) else ""
 
@@ -77,7 +68,12 @@ def extract_approvers(text):
                     "Date": None
                 })
 
-    return results, dates
+    # -------- DATE ASSIGNMENT LOGIC --------
+    # Assign dates sequentially to detected approvers
+    for i in range(min(len(results), len(dates))):
+        results[i]["Date"] = dates[i]
+
+    return results
 
 
 # ---------------- TEST RUNNER ----------------
@@ -87,14 +83,10 @@ if __name__ == "__main__":
     pdf_path = "Q1_Document_Intelligence/sample_data/sample9690.pdf"
 
     img = pdf_to_image(pdf_path)
-
     raw = image_to_text(img)
     clean = clean_document_text(raw)
 
-    data, dates = extract_approvers(clean)
+    data = extract_approvers(clean)
 
-    print("\n--- DETECTED DATES ---\n")
-    print(dates)
-
-    print("\n--- EXTRACTED DATA ---\n")
+    print("\n--- FINAL EXTRACTED DATA ---\n")
     print(data)
