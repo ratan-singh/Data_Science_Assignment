@@ -3,6 +3,7 @@ from pdf2image import convert_from_path
 import pytesseract
 import re
 from collections import Counter
+import pandas as pd
 
 POPPLER_PATH = r"C:\poppler\Library\bin"
 pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
@@ -149,6 +150,23 @@ if __name__ == "__main__":
         for row in doc:
             if row["Date"]:
                 row["Date"] = fix_year(row["Date"])
+
+    # ---------- CREATE TABLES ----------
+
+    table_9690 = pd.DataFrame(
+        all_results["Q1_Document_Intelligence/sample_data/sample9690.pdf"]
+    )
+
+    table_9700 = pd.DataFrame(
+        all_results["Q1_Document_Intelligence/sample_data/sample9700.pdf"]
+    )
+
+    # ---------- PRINT TABLES ----------
+    print("\nTables created successfully")
+    print(table_9690.head())
+    print(table_9700.head())
+
+
 
     # -------- PRINT RESULT --------
     print("\n--- FINAL NORMALIZED OUTPUT ---\n")
