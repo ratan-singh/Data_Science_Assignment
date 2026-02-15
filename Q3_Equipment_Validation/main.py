@@ -35,6 +35,17 @@ def image_to_text(image):
     
     return pytesseract.image_to_string(image)
 
+# Cleaning function to fix predictable OCR errors
+def clean_document_text(text):
+
+    text = text.replace("2l", "21")     
+    text = text.replace("2923", "2023") 
+    text = text.replace(" -", "-").replace("- ", "-")
+    text = text.replace(".", "")
+
+    return text
+
+
 def main():
 
     data_folder = "Q3_Equipment_Validation/sample_data"
@@ -45,7 +56,9 @@ def main():
     for pdf in pdf_files:
 
         img = pdf_to_image(pdf)
-        text = image_to_text(img)
+        raw = image_to_text(img)
+        text = clean_document_text(raw)
+
 
         print("=" * 50)
         print(f"FILE: {pdf}\n")
