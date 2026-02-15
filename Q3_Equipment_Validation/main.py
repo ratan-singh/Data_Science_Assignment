@@ -1,21 +1,28 @@
-"""
-Q3 — Equipment Validation System
----------------------------------
-Author: Ratan Singh
 
-Objective:
-Validate equipment data extracted from PDFs
-and ensure consistency across documents.
+import os
 
-This script will:
-1. Load PDFs
-2. Extract data
-3. Validate values
-4. Generate report
-"""
+
+def load_pdf_files(folder_path):
+    
+    pdfs = []
+
+    for file in os.listdir(folder_path):
+        if file.lower().endswith(".pdf"):
+            pdfs.append(os.path.join(folder_path, file))
+
+    return pdfs
+
 
 def main():
-    print("Q3 Equipment Validation Pipeline Initialized")
+
+    data_folder = "Q3_Equipment_Validation/sample_data"
+
+    pdf_files = load_pdf_files(data_folder)
+
+    print("Detected PDF Files:\n")
+
+    for pdf in pdf_files:
+        print(pdf)
 
 
 if __name__ == "__main__":
