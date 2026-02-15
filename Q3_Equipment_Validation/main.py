@@ -1,110 +1,67 @@
 
 import os
-from pdf2image import convert_from_path
-import pytesseract
+import json
+from config import DATA_FOLDER, TARGET_EQUIPMENTS
+from ocr_engine import extract_text_from_pdf
+from extractor import extract_equipment_numbers
 
-# Path to poppler binaries
-POPPLER_PATH = r"C:\poppler\Library\bin"
+def compare_records(extracted_data):
+    """
+    Validates data across batches and generates the final JSON output schema.
+    """
+    if "Sample-9700" not in extracted_data or "Sample-9690" not in extracted_data:
+        return {"error": "Missing data for one or both samples."}
 
-# Path to Tesseract executable
-pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-
-
-def load_pdf_files(folder_path):
+    d9700 = extracted_data["Sample-9700"]
+    d9690 = extracted_data["Sample-9690"]
     
-    pdfs = []
-
-    for file in os.listdir(folder_path):
-        if file.lower().endswith(".pdf"):
-            pdfs.append(os.path.join(folder_path, file))
-
-    return pdfs
-
-
-def pdf_to_image(pdf_path):
+    output_list = []
     
-    pages = convert_from_path(
-        pdf_path,
-        dpi=300,
-        poppler_path=POPPLER_PATH
-    )
-
-    return pages[0]
-
-def image_to_text(image):
-    
-    return pytesseract.image_to_string(image)
-
-# Cleaning function to fix predictable OCR errors
-def clean_document_text(text):
-
-    text = text.replace("2l", "21")     
-    text = text.replace("2923", "2023") 
-    text = text.replace(" -", "-").replace("- ", "-")
-    text = text.replace(".", "")
-
-    return text
-
-# Function to extract approver info from cleaned text
-def extract_approvers(text):
-
-    lines = [l.strip() for l in text.split("\n") if l.strip()]
-
-    names = ["Tyrion Lannister", "Sandor Clegane"]
-    results = []
-
-    # --- detect dates ---
-    dates = []
-    months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
-
-    for line in lines:
-        if any(m in line for m in months):
-            dates.append(line)
-
-    # --- extract info for each name ---
-    for i, line in enumerate(lines):
-        for name in names:
-            if name in line:
-
-                designation = lines[i+1] if i+1 < len(lines) else ""
-                company = lines[i+2] if i+2 < len(lines) else ""
-
-                results.append({
-                    "Name": name,
-                    "Designation": designation,
-                    "Company": company,
-                    "Date": None
-                })
-
-    # --- assign dates sequentially ---
-    for i in range(min(len(results), len(dates))):
-        results[i]["Date"] = dates[i]
-
-    return results
-
+    for t in TARGET_EQUIPMENTS:
+        id1 = d9700.get(t, "Not Found")
+        id2 = d9690.get(t, "Not Found")
+        
+        is_match = "Yes" if (id1 == id2 and id1 != "Not Found") else "No"
+        
+        output_list.append({
+            "equipment_name": t,
+            "sample_9700_id": id1,
+            "sample_9690_id": id2,
+            "is_match": is_match
+        })
+        
+    return {"comparison_results": output_list}
 
 def main():
+    files = {
+        "Sample-9700": {"path": os.path.join(DATA_FOLDER, "sample9700.pdf"), "page": 4},
+        "Sample-9690": {"path": os.path.join(DATA_FOLDER, "sample9690.pdf"), "page": 3}
+    }
+    
+    extracted_data = {}
+    print("Running Multi-Tiered OCR & Imputation Pipeline...\n")
 
-    data_folder = "Q3_Equipment_Validation/sample_data"
-    pdf_files = load_pdf_files(data_folder)
+    for name, info in files.items():
+        try:
+            print(f"Processing {name}...")
+            # 1. OCR Processing
+            raw_text = extract_text_from_pdf(info["path"], info["page"])
+            
+            # 2. Data Extraction
+            data = extract_equipment_numbers(raw_text)
+            extracted_data[name] = data
+            print(f"Result: {data}\n")
+            
+        except Exception as e:
+            print(f"Error processing {name}: {e}")
 
-    print("Processing PDFs...\n")
-
-    for pdf in pdf_files:
-
-        img = pdf_to_image(pdf)
-        raw = image_to_text(img)
-        text = clean_document_text(raw)
-
-
-        print("=" * 50)
-        print(f"FILE: {pdf}\n")
-        data = extract_approvers(text)
-
-        print(data)
-  
-        print("=" * 50)
-
+    # 3. Validation and JSON generation
+    final_json = compare_records(extracted_data)
+    
+    print("="*60)
+    print("FINAL JSON OUTPUT")
+    print("="*60)
+    print(json.dumps(final_json, indent=4))
 
 if __name__ == "__main__":
     main()
