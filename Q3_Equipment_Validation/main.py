@@ -45,6 +45,43 @@ def clean_document_text(text):
 
     return text
 
+# Function to extract approver info from cleaned text
+def extract_approvers(text):
+
+    lines = [l.strip() for l in text.split("\n") if l.strip()]
+
+    names = ["Tyrion Lannister", "Sandor Clegane"]
+    results = []
+
+    # --- detect dates ---
+    dates = []
+    months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
+
+    for line in lines:
+        if any(m in line for m in months):
+            dates.append(line)
+
+    # --- extract info for each name ---
+    for i, line in enumerate(lines):
+        for name in names:
+            if name in line:
+
+                designation = lines[i+1] if i+1 < len(lines) else ""
+                company = lines[i+2] if i+2 < len(lines) else ""
+
+                results.append({
+                    "Name": name,
+                    "Designation": designation,
+                    "Company": company,
+                    "Date": None
+                })
+
+    # --- assign dates sequentially ---
+    for i in range(min(len(results), len(dates))):
+        results[i]["Date"] = dates[i]
+
+    return results
+
 
 def main():
 
@@ -62,7 +99,10 @@ def main():
 
         print("=" * 50)
         print(f"FILE: {pdf}\n")
-        print(text[:500])   # print first 500 chars only
+        data = extract_approvers(text)
+
+        print(data)
+  
         print("=" * 50)
 
 
