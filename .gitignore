@@ -1,6 +1,9 @@
 # generated outputs
 outputs/
 
+# sample data
+sample_data/
+
 # images
 *.png
 
