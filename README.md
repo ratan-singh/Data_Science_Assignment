@@ -1,155 +1,29 @@
-# 📄 Document Intelligence Pipeline — Assignment Solution
+Module 1: Approval Delta Analysis (Q1_Approval_Delta_Analysis)
+- Objective: Extract approver names, designations, and dates from the "Signature Manifestation" page, and calculate the time-delta between batch approvals.
 
-This project implements an end-to-end **Document Intelligence System** that extracts structured data from PDF documents, cleans OCR noise, validates data, and produces analytical outputs.
-
-Developed as part of a Data Scientist assignment.
-
----
-
-## Overview
-
-The system automatically:
-
-1. Converts PDF → Image
-2. Extracts text using OCR
-3. Cleans OCR noise
-4. Extracts approver information
-5. Detects and normalizes dates
-6. Generates structured tables
-7. Calculates approval time differences
-8. Exports results to CSV
-
----
-
-## Problem Statement
-
-Given PDF batch record reports, extract:
-
-- Name  
-- Designation  
-- Company  
-- Date of Approval  
-
-For two documents:
-
-- Sample-9690
-- Sample-9700
-
-Then compute:
-
-> Approval time difference between documents for each approver.
-
----
-
-## 🏗 System Architecture
-
-PDF
-↓
-Image Conversion
-↓
-OCR Extraction
-↓
-Noise Cleaning
-↓
-Information Extraction
-↓
-Date Validation
-↓
-Dataset Normalization
-↓
-Structured Tables
-↓
-Analytics Layer
-↓
-CSV Output
-
----
-
-## 📂 Project Structure
-
-repo/
-│
-├── Q1_Document_Intelligence/
-│ ├── main.py
-│ ├── sample_data/
-│ └── outputs/
-│
-└── README.md
+- Engineering Highlights: Bypassed severe OCR numeric hallucinations (e.g., misreading years as 2028 instead of 2023) by engineering a Dataset-Level Statistical Normalization Engine to dynamically determine the true statistical mode of the year across all documents.
 
 
----
+Module 2: Equipment Validation (Q3_Equipment_Validation)
+- Objective: Extract and validate specific Equipment IDs (GC-MS, DSC, DT) across varying document layouts.
 
-## ⚙️ Installation
+- Engineering Highlights: Overcame fatal optical degradation and invisible pixels by engineering a 3-Tier Fault-Tolerant Pipeline, utilizing Character Confusion Matrices, algorithmic suffix restoration, and Entity-Relationship macro-anchoring.
 
-### 1️⃣ Install Dependencies
-```bash
-pip install pandas pytesseract pdf2image pillow
+Module 3: Granulation Delta Analysis (Q5_Granulation_Analysis)
+- Objective: Implement a conditional logic gatekeeper to match "Equipment Used", and compute mathematical deltas for cursive handwritten Granulation and Mixing times.
 
-2️⃣ Install System Tools
-Install Poppler
+- Engineering Highlights: Defeated cross-column signature bleeding and cursive character hallucinations by implementing Spatial Text Segmentation, Domain Constraint Filtering, and Relational Metadata Profile Mapping.
 
-Download → https://github.com/oschwartz10612/poppler-windows/releases
+Module 4: Out-of-Bounds Milling Extraction (Q6_Milling_Extraction)
+- Objective: Extract an unstructured, cursive handwritten note located entirely outside the logical boundaries of the formal table grid.
 
-Set path in code:
-POPPLER_PATH = r"C:\poppler\Library\bin"
+- Engineering Highlights: Bypassed printed anchor hallucinations using Terminal Punctuation Anchoring. Mathematically reconstructed the severely corrupted cursive OCR output into perfect English using a Two-Pass NLP Architecture (Alias Mapping + Levenshtein Distance Fuzzy Matching).
 
-Install Tesseract OCR
+🚀 Core Technology Stack
+Language: Python 3.8+
+Optical Engine: PyTesseract (Tesseract-OCR), pdf2image (Poppler)
+Data Processing: pandas, re (Regular Expressions), datetime
+Natural Language Processing: difflib (Levenshtein distance mapping)
 
-Download → https://github.com/tesseract-ocr/tesseract
-
-Set path in code:
-pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-
-▶️ How to Run
-
-From project root:
-python Q1_Document_Intelligence/main.py
-
-📊 Output Files
-
-Generated automatically inside:
-outputs/
-
-Files:
-
-File	            Description
-sample9690.csv	    Extracted table for document 1
-sample9700.csv	    Extracted table for document 2
-difference.csv	    Approval time difference analysis
-
-📈 Example Output
-
-Name	Designation	    Company	    Date
-
-And difference table:
-| Name | Approval Date 9690 | Approval Date 9700 | Days Difference |
-
-
-🧩 Key Engineering Features
-
-✔ Robust OCR cleaning
-✔ Date normalization logic
-✔ Fault-tolerant parsing
-✔ Dataset-level validation
-✔ Automatic directory creation
-✔ Structured DataFrames
-✔ Modular architecture
-
-
-🧪 Edge Cases Handled
-
-✔ The system gracefully handles:
-
-✔ OCR misread characters
-
-✔ Incorrect year detection
-
-✔ Missing separators
-
-✔ Extra punctuation
-
-✔ Misaligned fields
-
-✔ Noisy text blocks
-
-
+👨‍💻 Author
+Ratan Singh

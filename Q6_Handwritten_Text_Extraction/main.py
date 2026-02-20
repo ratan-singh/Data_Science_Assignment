@@ -5,10 +5,9 @@ from config import DATA_FOLDER, OUTPUT_FOLDER, CSV_FILENAME
 from ocr_engine import extract_text_from_pdf
 from milling_extractor import extract_milling_notes
 
+# Saves the Milling Analysis to a tabular CSV format.
 def save_milling_to_csv(milling_list):
-    """
-    Saves the Milling Analysis to a tabular CSV format.
-    """
+    
     if not milling_list:
         print("No milling data to save.")
         return

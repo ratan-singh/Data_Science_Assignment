@@ -1,12 +1,13 @@
 import re
 import difflib
 
+# Two-Pass NLP Correction for OCR Hallucinations and Typos.
+# Methodology: Two-Pass NLP Correction.
+# Pass 1: Alias mapping for severe known OCR hallucinations.
+# Pass 2: Fuzzy string matching for standard Levenshtein-distance typos.
+
 def nlp_ocr_correction(raw_text):
-    """
-    Methodology: Two-Pass NLP Correction.
-    Pass 1: Alias mapping for severe known OCR hallucinations.
-    Pass 2: Fuzzy string matching for standard Levenshtein-distance typos.
-    """
+    
     domain_vocab = [
         "extra", "milling", "time", "as", "higher", "binder", 
         "volume", "caused", "delay", "to", "achieve", "desired", "particle", "size"
@@ -37,10 +38,9 @@ def nlp_ocr_correction(raw_text):
     final_string = " ".join(corrected_sentence)
     return final_string.capitalize()
 
+# Anchor-less Post-Table Buffer Sweep with NLP Auto-Correction.
 def extract_milling_notes(text):
-    """
-    Methodology: Anchor-less Post-Table Buffer Sweep with NLP Auto-Correction.
-    """
+    
     clean_text = text.replace('\n', ' ')
     parts = clean_text.split(':')
     

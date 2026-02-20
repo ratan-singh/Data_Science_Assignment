@@ -1,6 +1,6 @@
 import os
 
-# --- SYSTEM CONFIGURATION ---
+# SYSTEM CONFIGURATION
 POPPLER_PATH = r"C:\poppler\Library\bin"
 TESSERACT_CMD = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 

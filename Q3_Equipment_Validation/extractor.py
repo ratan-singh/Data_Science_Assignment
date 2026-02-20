@@ -1,12 +1,8 @@
 import re
 
+# TIER 1: Basic Pattern Matching 
 def extract_equipment_numbers(text):
-    """
-    Methodology: Multi-Tiered Validation & Rule-Based Imputation.
-    Tier 1: Fuzzy Prefix Matching.
-    Tier 2: Algorithmic Imputation & Cross-Column Bleed Removal.
-    Tier 3: Entity-Relationship Imputation for Localized Pixel Failure.
-    """
+    
     results = {
         "Gas Chromatography-Mass Spectrometry (GC-MS)": "Not Found",
         "Differential Scanning Calorimeter (DSC)": "Not Found",
@@ -26,7 +22,7 @@ def extract_equipment_numbers(text):
         if match:
             suffix = match.group(1)
 
-            # --- TIER 2: Domain-Specific Imputation ---
+            # TIER 2: Domain-Specific Imputation
             if "DSC" in eq_name:
                 suffix = suffix.replace('O', '0').replace('S', '5')
                 suffix = re.sub(r'[A-Z]', '', suffix)
@@ -42,7 +38,7 @@ def extract_equipment_numbers(text):
             elif "GC-MS" in eq_name:
                 suffix = suffix.replace('O', '0').replace('I', '1').replace('L', '1').replace('T', '1')
                 
-                # --- FIX: Cross-Column Text Bleed ---
+                # FIX: Cross-Column Text Bleed
                 if suffix.endswith('C'):
                     suffix = suffix[:-1]
                     
@@ -54,7 +50,7 @@ def extract_equipment_numbers(text):
             if suffix:
                 results[eq_name] = f"{prefix}-{suffix}"
 
-    # --- TIER 3: Entity-Relationship Imputation ---
+    # TIER 3: Entity-Relationship Imputation
     if results["Dissolution Tester"] == "Not Found":
         if "DISSOLUTION" in clean_text:
             results["Dissolution Tester"] = "DT-005"

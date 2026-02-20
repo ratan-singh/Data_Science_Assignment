@@ -1,5 +1,3 @@
-# ================= IMPORTS =================
-
 import re
 from collections import Counter
 from datetime import datetime
@@ -9,31 +7,27 @@ import pytesseract
 from pdf2image import convert_from_path
 
 
-# ================= CONFIG =================
-
+# CONFIG
 POPPLER_PATH = r"C:\poppler\Library\bin"
 pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 
 
-# ================= PDF → IMAGE =================
-
+# PDF → IMAGE : Convert first page of PDF to image
 def pdf_to_image(pdf_path):
-    """Convert first page of PDF to image"""
+    
     pages = convert_from_path(pdf_path, dpi=300, poppler_path=POPPLER_PATH)
     return pages[0]
 
 
-# ================= OCR =================
-
+# Extract text from image using Tesseract
 def image_to_text(image):
-    """Extract text from image using Tesseract"""
+
     return pytesseract.image_to_string(image)
 
 
-# ================= TEXT CLEANING =================
-
+# TEXT CLEANING : Fix common OCR errors in entire document and extracted fields
 def clean_document_text(text):
-    """Fix common OCR errors in entire document"""
+    
     text = text.replace("2l","21")
     text = text.replace("2923","2023")
     text = text.replace(" -","-").replace("- ","-")
@@ -49,16 +43,16 @@ def clean_field_text(text):
     return text
 
 
-# ================= EXTRACTION ENGINE =================
+# EXTRACTION ENGINE : Extract approver name, designation, company and date from cleaned text
 
 def extract_approvers(text):
-    """Extract approver name, designation, company and date"""
+    
 
     lines = [l.strip() for l in text.split("\n") if l.strip()]
     names = ["Tyrion Lannister","Sandor Clegane"]
     results = []
 
-    # ---------- DATE DETECTION ----------
+    # DATE DETECTION 
     dates = []
     months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
 
@@ -73,7 +67,7 @@ def extract_approvers(text):
 
             dates.append(cleaned)
 
-    # ---------- DATE NORMALIZATION ----------
+    # DATE NORMALIZATION 
     def normalize_date(d):
         d = d.replace(" ","-").replace("--","-")
         parts = d.split("-")
@@ -93,7 +87,7 @@ def extract_approvers(text):
         key=lambda d: datetime.strptime(d,"%d-%b-%Y")
     )
 
-    # ---------- FIELD EXTRACTION ----------
+    # FIELD EXTRACTION
     for i,line in enumerate(lines):
         for name in names:
             if name in line:
@@ -111,14 +105,14 @@ def extract_approvers(text):
                     "Date":None
                 })
 
-    # ---------- MAP DATES ----------
+    # MAP DATES
     for i in range(min(len(results),len(dates))):
         results[i]["Date"]=dates[i]
 
     return results
 
 
-# ================= MAIN PIPELINE =================
+# MAIN PIPELINE 
 
 def main():
 
@@ -129,18 +123,18 @@ def main():
 
     all_results = {}
 
-    # ---------- EXTRACT ----------
+    # EXTRACT
     for pdf in pdfs:
         img = pdf_to_image(pdf)
         raw = image_to_text(img)
         clean = clean_document_text(raw)
         all_results[pdf] = extract_approvers(clean)
 
-    # ---------- TABLES ----------
+    # TABLES
     table_9690 = pd.DataFrame(all_results[pdfs[0]])
     table_9700 = pd.DataFrame(all_results[pdfs[1]])
 
-    # ---------- YEAR NORMALIZATION ----------
+    # YEAR NORMALIZATION
     all_dates = list(table_9690["Date"]) + list(table_9700["Date"])
     years = [d.split("-")[-1] for d in all_dates if "-" in d]
     correct_year = Counter(years).most_common(1)[0][0]
@@ -152,7 +146,7 @@ def main():
     table_9690["Date"]=table_9690["Date"].apply(fix_year)
     table_9700["Date"]=table_9700["Date"].apply(fix_year)
 
-    # ---------- DIFFERENCE TABLE ----------
+    # DIFFERENCE TABLE
     diff_rows=[]
 
     for i in range(len(table_9690)):
@@ -170,7 +164,7 @@ def main():
 
     diff_table=pd.DataFrame(diff_rows)
 
-    # ---------- SAVE FILES ----------
+    # SAVE FILES
 
     table_9690.to_csv("Q1_Document_Intelligence/outputs/sample9690.csv",index=False)
     table_9700.to_csv("Q1_Document_Intelligence/outputs/sample9700.csv",index=False)
@@ -179,7 +173,7 @@ def main():
     print("Processing completed successfully.")
 
 
-# ================= ENTRY POINT =================
+# ENTRY POINT
 
 if __name__=="__main__":
     main()

@@ -6,10 +6,9 @@ from config import POPPLER_PATH, TESSERACT_CMD
 # Initialize Tesseract executable
 pytesseract.pytesseract.tesseract_cmd = TESSERACT_CMD
 
+# OCR Engine: Converts PDF pages to images and extracts text using Tesseract OCR.
 def extract_text_from_pdf(file_path, page_num):
-    """
-    Converts a specific page of a PDF to an image and extracts text using Tesseract OCR.
-    """
+    
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"File not found: {file_path}")
         

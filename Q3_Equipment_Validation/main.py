@@ -5,10 +5,9 @@ from config import DATA_FOLDER, OUTPUT_FOLDER, CSV_FILENAME, TARGET_EQUIPMENTS
 from ocr_engine import extract_text_from_pdf
 from extractor import extract_equipment_numbers
 
+# Validates data across batches and generates the final list for export.
 def compare_records(extracted_data):
-    """
-    Validates data across batches and generates the final list for export.
-    """
+    
     if "Sample-9700" not in extracted_data or "Sample-9690" not in extracted_data:
         return []
 
@@ -32,10 +31,9 @@ def compare_records(extracted_data):
         
     return output_list
 
+# Saves the comparison results to a CSV file in the outputs folder.
 def save_to_csv(data_list):
-    """
-    Saves the comparison results to a CSV file in the outputs folder.
-    """
+    
     if not data_list:
         print("No data to save.")
         return
